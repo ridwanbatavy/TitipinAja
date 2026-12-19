@@ -2,24 +2,59 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        User::updateOrCreate(
+            ['email' => 'admin@titipinaja.test'],
+            [
+                'name' => 'Admin TitipinAja',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+                'phone' => '081200000001',
+            ]
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::updateOrCreate(
+            ['email' => 'budi@titipinaja.test'],
+            [
+                'name' => 'Budi Penjual',
+                'password' => Hash::make('password'),
+                'role' => 'user',
+                'phone' => '081200000002',
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'siti@titipinaja.test'],
+            [
+                'name' => 'Siti Pembeli',
+                'password' => Hash::make('password'),
+                'role' => 'user',
+                'phone' => '081200000003',
+            ]
+        );
+
+        $categories = [
+            'Elektronik',
+            'Fashion',
+            'Makanan & Minuman',
+            'Jasa Titip',
+            'Buku & Alat Kuliah',
+        ];
+
+        foreach ($categories as $cat) {
+            Category::updateOrCreate(
+                ['slug' => Str::slug($cat)],
+                ['name' => $cat]
+            );
+        }
     }
 }

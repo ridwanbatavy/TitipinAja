@@ -7,14 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 class Transaction extends Model
 {
     protected $fillable = [
-        'product_id',
-        'buyer_id',
-        'seller_id',
-        'agreed_price',
-        'payment_proof',
-        'status',
-        'notes',
-    ];
+    'product_id',
+    'buyer_id',
+    'seller_id',
+    'agreed_price',
+    'payment_method',
+    'payment_proof',
+    'status',
+    'notes',
+];
 
     public function product()
     {

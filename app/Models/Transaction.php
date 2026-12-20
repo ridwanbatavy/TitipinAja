@@ -36,4 +36,9 @@ class Transaction extends Model
     {
         return $this->hasMany(Report::class);
     }
+
+    public function review()
+    {
+    return $this->hasOne(Review::class);
+    }
 }

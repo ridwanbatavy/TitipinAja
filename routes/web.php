@@ -11,6 +11,8 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReviewController;
 
 // Katalog & Detail Produk
 Route::get('/', [ProductController::class, 'index'])->name('home');
@@ -49,6 +51,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/transactions/{transaction}/ship', [TransactionController::class, 'ship'])->name('transactions.ship');
     Route::post('/transactions/{transaction}/complete', [TransactionController::class, 'complete'])->name('transactions.complete');
     Route::post('/transactions/{transaction}/report', [TransactionController::class, 'report'])->name('transactions.report');
+
+    // Profil & Lapak Saya + Edit Produk
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+    Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+
+    // Rating & Ulasan Penjual
+    Route::post('/transactions/{transaction}/review', [ReviewController::class, 'store'])->name('reviews.store');
 });
 
 // Dashboard & Mediasi Admin

@@ -45,4 +45,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(Transaction::class, 'seller_id');
     }
+
+    public function reviewsReceived()
+{
+    return $this->hasMany(Review::class, 'seller_id');
+}
 }

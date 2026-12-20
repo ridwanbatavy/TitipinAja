@@ -14,7 +14,7 @@ class TransactionController extends Controller
     {
         $userId = Auth::id();
 
-        $purchases = Transaction::with(['product', 'seller'])
+        $purchases = Transaction::with(['product', 'seller', 'review'])
             ->where('buyer_id', $userId)
             ->latest()
             ->get();

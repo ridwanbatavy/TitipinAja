@@ -55,13 +55,56 @@
                         @endif
 
                         @if($trx->status === 'shipped')
-                            <form action="{{ route('transactions.complete', $trx) }}" method="POST">
+                    <form action="{{ route('transactions.complete', $trx) }}" method="POST">
+                        @csrf
+                        <button class="btn btn-success btn-sm rounded-pill px-4 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Konfirmasi Barang Diterima
+                        </button>
+                    </form>
+                @endif
+
+                @if($trx->status === 'completed')
+                    <div class="w-100 mt-3 pt-3 border-top">
+                        @if($trx->review)
+                            <div class="bg-light rounded-3 p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small fw-bold text-success"><i class="bi bi-patch-check-fill me-1"></i>Ulasan Terkirim</span>
+                                    <span class="text-warning small">
+                                        @for($i = 1; $i <= 5; $i++)
+                                            <i class="bi {{ $i <= $trx->review->rating ? 'bi-star-fill' : 'bi-star' }}"></i>
+                                        @endfor
+                                    </span>
+                                </div>
+                                <p class="small text-muted mb-0">{{ $trx->review->comment ?: 'Tanpa komentar.' }}</p>
+                            </div>
+                        @else
+                            <form action="{{ route('reviews.store', $trx) }}" method="POST" class="bg-light rounded-3 p-3">
                                 @csrf
-                                <button class="btn btn-success btn-sm rounded-pill px-4 fw-semibold">
-                                    <i class="bi bi-check-circle me-1"></i>Konfirmasi Barang Diterima
-                                </button>
+                                <div class="fw-bold small mb-2"><i class="bi bi-star-fill text-warning me-1"></i>Beri Rating & Ulasan untuk {{ $trx->seller->name }}</div>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-3">
+                                        <select name="rating" class="form-select form-select-sm" required>
+                                            <option value="5">⭐⭐⭐⭐⭐ (5 - Sangat Puas)</option>
+                                            <option value="4">⭐⭐⭐⭐ (4 - Puas)</option>
+                                            <option value="3">⭐⭐⭐ (3 - Cukup)</option>
+                                            <option value="2">⭐⭐ (2 - Kurang)</option>
+                                            <option value="1">⭐ (1 - Kecewa)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" name="comment" class="form-control form-control-sm" placeholder="Tulis pengalaman transaksimu dengan penjual ini..." required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-brand btn-sm w-100">Kirim Ulasan</button>
+                                    </div>
+                                </div>
                             </form>
                         @endif
+                    </div>
+                @endif
+
+                @if(in_array($trx->status, ['paid', 'shipped', 'disputed']))
+                                        @endif
 
                         @if(in_array($trx->status, ['paid', 'shipped', 'disputed']))
                             <form action="{{ route('transactions.report', $trx) }}" method="POST" class="d-flex gap-2">

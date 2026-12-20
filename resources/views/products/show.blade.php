@@ -40,14 +40,22 @@
                 Rp {{ number_format($product->price, 0, ',', '.') }}
             </h2>
 
+            {{-- Info Penjual (Sudah Rapi 1 Blok) --}}
             <div class="p-3 bg-light rounded-4 d-flex align-items-center gap-3 mb-4">
-                <div class="avatar-circle" style="width:44px;height:44px;font-size:1.1rem;">
+                <div class="avatar-circle flex-shrink-0" style="width:44px;height:44px;font-size:1.1rem;">
                     {{ strtoupper(substr($product->seller->name, 0, 1)) }}
                 </div>
                 <div>
                     <div class="fw-bold">{{ $product->seller->name }}</div>
                     <div class="text-muted small">
                         <i class="bi bi-whatsapp text-success me-1"></i>{{ $product->seller->phone ?? 'Chat via TitipinAja' }}
+                    </div>
+                    <div class="small mt-1">
+                        <i class="bi bi-star-fill text-warning"></i>
+                        <strong>{{ $avgRating > 0 ? $avgRating : 'Belum ada rating' }}</strong>
+                        @if($sellerReviews->count())
+                            <span class="text-muted">({{ $sellerReviews->count() }} ulasan pembeli)</span>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -57,12 +65,17 @@
 
             @auth
                 @if(auth()->id() === $product->user_id)
-                    <form action="{{ route('products.destroy', $product) }}" method="POST" onsubmit="return confirm('Hapus barang ini?')">
-                        @csrf @method('DELETE')
-                        <button class="btn btn-outline-danger w-100 rounded-3">
-                            <i class="bi bi-trash me-1"></i>Hapus Barang Saya
-                        </button>
-                    </form>
+                    <div class="d-grid gap-2">
+                        <a href="{{ route('products.edit', $product) }}" class="btn btn-outline-primary w-100 rounded-3 fw-semibold">
+                            <i class="bi bi-pencil-square me-1"></i>Edit Barang / Restock
+                        </a>
+                        <form action="{{ route('products.destroy', $product) }}" method="POST" onsubmit="return confirm('Hapus barang ini?')">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-outline-danger w-100 rounded-3">
+                                <i class="bi bi-trash me-1"></i>Hapus Barang Saya
+                            </button>
+                        </form>
+                    </div>
                 @elseif($isSold)
                     <div class="alert alert-danger rounded-4 mb-0 text-center fw-semibold">
                         <i class="bi bi-bag-x-fill me-1"></i>Barang ini sudah terjual (SOLD) dan tidak dapat dibeli lagi.
@@ -87,6 +100,35 @@
     </div>
 </div>
 
+{{-- Kartu Daftar Ulasan Pembeli untuk Penjual --}}
+<div class="card border-0 shadow-sm rounded-4 p-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-star-half text-warning me-2"></i>Ulasan untuk {{ $product->seller->name }}</h5>
+        <span class="badge bg-warning text-dark rounded-pill px-3 py-2">
+            ★ {{ $avgRating > 0 ? $avgRating . ' / 5.0' : 'Belum ada ulasan' }}
+        </span>
+    </div>
+
+    @forelse($sellerReviews as $rev)
+        <div class="border-bottom py-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <div class="fw-bold small">
+                    {{ $rev->reviewer->name }}
+                    <span class="text-muted fw-normal">• membeli {{ $rev->product->title }}</span>
+                </div>
+                <div class="text-warning small">
+                    @for($i = 1; $i <= 5; $i++)
+                        <i class="bi {{ $i <= $rev->rating ? 'bi-star-fill' : 'bi-star' }}"></i>
+                    @endfor
+                </div>
+            </div>
+            <p class="text-muted small mb-0">{{ $rev->comment ?: 'Pembeli memberikan rating tanpa komentar.' }}</p>
+        </div>
+    @empty
+        <p class="text-muted small mb-0">Belum ada ulasan untuk penjual ini.</p>
+    @endforelse
+</div>
+
 {{-- Modal Pilihan Metode Pembayaran --}}
 @auth
 @if(!$isSold && auth()->user()->role === 'user' && auth()->id() !== $product->user_id)
@@ -106,7 +148,7 @@
 
                 <label class="form-label fw-semibold">Metode Pembayaran</label>
                 <div class="d-grid gap-2 mb-3">
-                    <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer">
+                    <label class="border rounded-3 p-2 d-flex align-items-center gap-2">
                         <input type="radio" name="payment_method" value="Transfer Bank (BCA / BRI / Mandiri)" checked>
                         <i class="bi bi-bank text-primary fs-5"></i>
                         <div>

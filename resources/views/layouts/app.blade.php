@@ -165,12 +165,19 @@
                                 <span class="fw-semibold">{{ Str::words(auth()->user()->name, 1, '') }}</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 mt-2">
-                                <li class="px-3 py-2 border-bottom">
-                                    <div class="fw-bold small">{{ auth()->user()->name }}</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">{{ auth()->user()->email }}</div>
-                                </li>
-                                <li>
-                                    <form action="{{ route('logout') }}" method="POST">
+                                    <li class="px-3 py-2 border-bottom">
+                                        <div class="fw-bold small">{{ auth()->user()->name }}</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">{{ auth()->user()->email }}</div>
+                                    </li>
+                                    @if(auth()->user()->role === 'user')
+                                        <li>
+                                            <a href="{{ route('profile.index') }}" class="dropdown-item py-2">
+                                                <i class="bi bi-shop me-2 text-primary"></i>Profil & Lapak Saya
+                                            </a>
+                                        </li>
+                                    @endif
+                                    <li>
+                                        <form action="{{ route('logout') }}" method="POST">
                                         @csrf
                                         <button type="submit" class="dropdown-item text-danger py-2">
                                             <i class="bi bi-box-arrow-right me-2"></i>Keluar

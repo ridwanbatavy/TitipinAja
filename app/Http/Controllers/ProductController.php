@@ -14,7 +14,6 @@ class ProductController extends Controller
     {
         $categories = Category::withCount('products')->get();
 
-        // Tampilkan barang 'available' di atas, dan barang 'sold' tetap terlihat dengan label TERJUAL
         $query = Product::with(['seller', 'category'])
             ->whereIn('status', ['available', 'sold'])
             ->orderByRaw("CASE WHEN status = 'available' THEN 0 ELSE 1 END");
@@ -40,8 +39,12 @@ class ProductController extends Controller
 
     public function show(Product $product)
     {
-        $product->load(['seller', 'category']);
-        return view('products.show', compact('product'));
+        $product->load(['seller.reviewsReceived.reviewer', 'seller.reviewsReceived.product', 'category']);
+
+        $sellerReviews = $product->seller->reviewsReceived()->with(['reviewer', 'product'])->latest()->get();
+        $avgRating = round($sellerReviews->avg('rating') ?? 0, 1);
+
+        return view('products.show', compact('product', 'sellerReviews', 'avgRating'));
     }
 
     public function create()
@@ -71,6 +74,51 @@ class ProductController extends Controller
         Product::create($data);
 
         return redirect()->route('home')->with('success', 'Barang berhasil dipajang di katalog!');
+    }
+
+    public function edit(Product $product)
+    {
+        if ($product->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $categories = Category::all();
+        return view('products.edit', compact('product', 'categories'));
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        if ($product->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'price' => ['required', 'numeric', 'min:1000'],
+            'stock' => ['required', 'integer', 'min:0'],
+            'status' => ['required', 'in:available,sold,archived'],
+            'description' => ['required', 'string'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        if ($request->hasFile('image')) {
+            if ($product->image) {
+                Storage::disk('public')->delete($product->image);
+            }
+            $data['image'] = $request->file('image')->store('products', 'public');
+        }
+
+        // Otomatis kembalikan ke available jika stok ditambah > 0 dan status sebelumnya sold
+        if ($data['stock'] > 0 && $product->status === 'sold' && $data['status'] === 'sold') {
+            $data['status'] = 'available';
+        } elseif ($data['stock'] === 0) {
+            $data['status'] = 'sold';
+        }
+
+        $product->update($data);
+
+        return redirect()->route('profile.index')->with('success', 'Data produk berhasil diperbarui!');
     }
 
     public function destroy(Product $product)

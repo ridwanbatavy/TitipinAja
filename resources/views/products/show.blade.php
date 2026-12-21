@@ -91,6 +91,13 @@
                         <button type="button" class="btn btn-outline-dark w-100 py-2 fw-semibold rounded-3" data-bs-toggle="modal" data-bs-target="#checkoutModal">
                             <i class="bi bi-bag-check me-2"></i>Checkout Sekarang
                         </button>
+                        <form action="{{ route('wishlist.toggle', $product) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn {{ $isWishlisted ? 'btn-danger' : 'btn-outline-danger' }} w-100 py-2 rounded-3 fw-semibold">
+                                <i class="bi {{ $isWishlisted ? 'bi-heart-fill' : 'bi-heart' }} me-2"></i>
+                                {{ $isWishlisted ? 'Tersimpan di Favorit' : 'Simpan ke Favorit' }}
+                            </button>
+                        </form>
                     </div>
                 @endif
             @else

@@ -34,7 +34,11 @@ class ProductController extends Controller
 
         $products = $query->get();
 
-        return view('home', compact('products', 'categories'));
+        $wishlistedIds = Auth::check()
+            ? Auth::user()->wishlists()->pluck('product_id')->toArray()
+            : [];
+
+        return view('home', compact('products', 'categories', 'wishlistedIds'));
     }
 
     public function show(Product $product)
@@ -44,7 +48,11 @@ class ProductController extends Controller
         $sellerReviews = $product->seller->reviewsReceived()->with(['reviewer', 'product'])->latest()->get();
         $avgRating = round($sellerReviews->avg('rating') ?? 0, 1);
 
-        return view('products.show', compact('product', 'sellerReviews', 'avgRating'));
+        $isWishlisted = Auth::check()
+            ? Auth::user()->wishlists()->where('product_id', $product->id)->exists()
+            : false;
+
+        return view('products.show', compact('product', 'sellerReviews', 'avgRating', 'isWishlisted'));
     }
 
     public function create()

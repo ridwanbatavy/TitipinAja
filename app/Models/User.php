@@ -47,7 +47,12 @@ class User extends Authenticatable
     }
 
     public function reviewsReceived()
-{
-    return $this->hasMany(Review::class, 'seller_id');
-}
+    {
+       return $this->hasMany(Review::class, 'seller_id');
+    }
+
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
 }

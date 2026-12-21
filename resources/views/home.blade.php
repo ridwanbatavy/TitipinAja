@@ -57,13 +57,27 @@
 
 <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4">
     @forelse($products as $product)
-        @php $isSold = $product->status === 'sold' || $product->stock < 1; @endphp
+        @php
+            $isSold = $product->status === 'sold' || $product->stock < 1;
+            $isFav = in_array($product->id, $wishlistedIds ?? []);
+        @endphp
         <div class="col">
-            <a href="{{ route('products.show', $product) }}" class="text-decoration-none text-dark">
-                <div class="card product-card h-100 {{ $isSold ? 'opacity-75' : '' }}">
+            <div class="card product-card h-100 position-relative {{ $isSold ? 'opacity-75' : '' }}">
+                @auth
+                    @if(auth()->user()->role === 'user' && auth()->id() !== $product->user_id)
+                        <form action="{{ route('wishlist.toggle', $product) }}" method="POST" class="position-absolute top-0 end-0 m-2" style="z-index: 5;">
+                            @csrf
+                            <button type="submit" class="btn btn-light btn-sm rounded-circle shadow-sm" title="{{ $isFav ? 'Hapus Favorit' : 'Simpan Favorit' }}">
+                                <i class="bi {{ $isFav ? 'bi-heart-fill text-danger' : 'bi-heart text-dark' }}"></i>
+                            </button>
+                        </form>
+                    @endif
+                @endauth
+
+                <a href="{{ route('products.show', $product) }}" class="text-decoration-none text-dark d-flex flex-column h-100">
                     <div class="position-relative">
                         <img src="{{ $product->image ? asset('storage/' . $product->image) : 'https://placehold.co/600x450/e2e8f0/475569?text=' . urlencode($product->title) }}"
-                             alt="{{ $product->title }}" class="product-thumb">
+                            alt="{{ $product->title }}" class="product-thumb">
                         <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2 rounded-pill">
                             {{ $product->category->name }}
                         </span>
@@ -93,8 +107,8 @@
                             @endif
                         </div>
                     </div>
-                </div>
-            </a>
+                </a>
+            </div>
         </div>
     @empty
         <div class="col-12">

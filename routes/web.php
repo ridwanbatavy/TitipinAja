@@ -13,10 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\WishlistController;
 
 // Katalog & Detail Produk
 Route::get('/', [ProductController::class, 'index'])->name('home');
 Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show')->whereNumber('product');
+Route::view('/panduan', 'guide')->name('guide');
 
 // Guest
 Route::middleware('guest')->group(function () {
@@ -60,6 +63,11 @@ Route::middleware('auth')->group(function () {
 
     // Rating & Ulasan Penjual
     Route::post('/transactions/{transaction}/review', [ReviewController::class, 'store'])->name('reviews.store');
+
+    // Wishlist / Barang Favorit
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('/wishlist/toggle/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+
 });
 
 // Dashboard & Mediasi Admin
@@ -93,10 +101,22 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         $categoryCounts = $categories->pluck('products_count');
 
         return view('admin.dashboard', compact(
-            'stats', 'transactions', 'reports', 'products', 'users',
-            'statusCounts', 'categoryLabels', 'categoryCounts'
+            'stats',
+            'transactions',
+            'reports',
+            'products',
+            'users',
+            'statusCounts',
+            'categoryLabels',
+            'categoryCounts',
+            'categories'
         ));
     })->name('dashboard');
+
+    // Kelola Kategori Admin
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 
     // Admin masuk ke room chat antara pembeli & penjual
     Route::get('/transactions/{transaction}/chat', [ChatController::class, 'adminJoin'])->name('transactions.chat');

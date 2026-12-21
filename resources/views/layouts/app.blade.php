@@ -175,6 +175,11 @@
                                                 <i class="bi bi-shop me-2 text-primary"></i>Profil & Lapak Saya
                                             </a>
                                         </li>
+                                        <li>
+                                            <a href="{{ route('wishlist.index') }}" class="dropdown-item py-2">
+                                                <i class="bi bi-heart-fill me-2 text-danger"></i>Barang Favorit
+                                            </a>
+                                        </li>
                                     @endif
                                     <li>
                                         <form action="{{ route('logout') }}" method="POST">
@@ -230,9 +235,16 @@
     </div>
 
     <footer class="bg-white border-top py-4 mt-5">
-        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center text-muted small gap-2">
-            <div><strong class="text-dark">TitipinAja</strong> — Platform Jual Beli & Nego Langsung Antar Pengguna.</div>
-            <div>Transaksi Langsung Penjual & Pembeli • Dipantau Admin</div>
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-muted">
+            <div>
+                <strong class="text-dark">TitipinAja</strong> — Platform Jual Beli & Nego Langsung Antar Pengguna
+            </div>
+            <div class="d-flex align-items-center flex-wrap gap-3">
+                <a href="{{ route('guide') }}" class="text-decoration-none fw-semibold text-primary">
+                    <i class="bi bi-info-circle me-1"></i>Panduan Transaksi Aman
+                </a>
+                <span>Transaksi Langsung Penjual & Pembeli • Dipantau Admin</span>
+            </div>
         </div>
     </footer>
 

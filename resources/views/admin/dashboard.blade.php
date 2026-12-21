@@ -117,6 +117,11 @@
             <i class="bi bi-person-lines-fill me-1"></i>Data Pengguna ({{ $users->count() }})
         </button>
     </li>
+    <li class="nav-item">
+        <button class="nav-link rounded-pill px-4" data-bs-toggle="tab" data-bs-target="#tab-categories">
+            <i class="bi bi-tags-fill me-1"></i>Kelola Kategori ({{ $categories->count() }})
+        </button>
+    </li>
 </ul>
 
 <div class="tab-content">
@@ -291,6 +296,63 @@
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+
+    {{-- TAB 5: KELOLA KATEGORI --}}
+    <div class="tab-pane fade" id="tab-categories">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-1"></i>Tambah Kategori Baru</h6>
+                    <form action="{{ route('admin.categories.store') }}" method="POST">
+                        @csrf
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nama Kategori</label>
+                            <input type="text" name="name" class="form-control rounded-3" placeholder="Contoh: Otomotif / Hobi" required>
+                        </div>
+                        <button type="submit" class="btn btn-brand w-100">Simpan Kategori</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nama Kategori</th>
+                                    <th>Slug</th>
+                                    <th>Jumlah Produk</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($categories as $cat)
+                                    <tr>
+                                        <td>
+                                            <form action="{{ route('admin.categories.update', $cat) }}" method="POST" class="d-flex gap-2">
+                                                @csrf @method('PUT')
+                                                <input type="text" name="name" value="{{ $cat->name }}" class="form-control form-control-sm" required>
+                                                <button class="btn btn-outline-primary btn-sm">Update</button>
+                                            </form>
+                                        </td>
+                                        <td class="small text-muted">{{ $cat->slug }}</td>
+                                        <td><span class="badge bg-light text-dark border">{{ $cat->products_count }} produk</span></td>
+                                        <td>
+                                            <form action="{{ route('admin.categories.destroy', $cat) }}" method="POST" onsubmit="return confirm('Hapus kategori ini?')">
+                                                @csrf @method('DELETE')
+                                                <button class="btn btn-outline-danger btn-sm rounded-pill">Hapus</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

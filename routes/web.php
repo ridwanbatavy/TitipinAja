@@ -70,7 +70,7 @@ Route::middleware('auth')->group(function () {
 
 });
 
-// Dashboard & Mediasi Admin
+// Dashboard, Verifikasi Rekber & Mediasi Admin
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', function () {
         $stats = [
@@ -78,7 +78,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
             'products' => Product::count(),
             'sold_products' => Product::where('status', 'sold')->count(),
             'transactions' => Transaction::count(),
-            'volume' => Transaction::whereIn('status', ['paid', 'shipped', 'completed'])->sum('agreed_price'),
+            'admin_revenue' => Transaction::whereIn('status', ['secured', 'shipped', 'completed'])->sum('admin_fee'),
+            'escrow_held' => Transaction::whereIn('status', ['verifying', 'secured', 'shipped', 'disputed'])->sum('agreed_price'),
+            'pending_verifications' => Transaction::where('status', 'verifying')->count(),
             'reports' => Report::where('status', 'open')->count(),
         ];
 
@@ -89,7 +91,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
         $statusCounts = [
             Transaction::where('status', 'pending')->count(),
-            Transaction::where('status', 'paid')->count(),
+            Transaction::where('status', 'verifying')->count(),
+            Transaction::where('status', 'secured')->count(),
             Transaction::where('status', 'shipped')->count(),
             Transaction::where('status', 'completed')->count(),
             Transaction::where('status', 'disputed')->count(),
@@ -101,22 +104,24 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         $categoryCounts = $categories->pluck('products_count');
 
         return view('admin.dashboard', compact(
-            'stats',
-            'transactions',
-            'reports',
-            'products',
-            'users',
-            'statusCounts',
-            'categoryLabels',
-            'categoryCounts',
-            'categories'
+            'stats', 'transactions', 'reports', 'products', 'users', 'categories',
+            'statusCounts', 'categoryLabels', 'categoryCounts'
         ));
     })->name('dashboard');
 
-    // Kelola Kategori Admin
-    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-    Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
-    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+    // Admin verifikasi bukti transfer pembeli masuk ke Rekening Rekber Admin
+    Route::post('/transactions/{transaction}/verify', function (Transaction $transaction) {
+        if ($transaction->status !== 'verifying') {
+            return back()->with('error', 'Transaksi ini tidak dalam status menunggu verifikasi.');
+        }
+
+        $transaction->update([
+            'status' => 'secured',
+            'notes' => 'Dana Rp ' . number_format($transaction->total_payable, 0, ',', '.') . ' telah diverifikasi & diamankan Admin. Penjual silakan kirim barang.',
+        ]);
+
+        return back()->with('success', 'Pembayaran diverifikasi! Dana diamankan di Rekber Admin dan penjual kini dapat mengirim barang.');
+    })->name('transactions.verify');
 
     // Admin masuk ke room chat antara pembeli & penjual
     Route::get('/transactions/{transaction}/chat', [ChatController::class, 'adminJoin'])->name('transactions.chat');
@@ -128,15 +133,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
         if ($decision === 'continue') {
             $report->transaction->update([
-                'status' => 'paid',
-                'notes' => 'Sengketa diselesaikan Admin: Transaksi dilanjutkan.',
+                'status' => 'secured',
+                'notes' => 'Sengketa diselesaikan Admin: Dana tetap diamankan & transaksi dilanjutkan.',
             ]);
         } else {
             $report->transaction->update([
                 'status' => 'cancelled',
-                'notes' => 'Sengketa diselesaikan Admin: Transaksi dibatalkan.',
+                'notes' => 'Sengketa diselesaikan Admin: Transaksi dibatalkan & dana di-refund Admin ke pembeli.',
             ]);
-            // Kembalikan stok barang menjadi available jika dibatalkan
             $product = $report->transaction->product;
             $product->update([
                 'stock' => $product->stock + 1,
@@ -146,4 +150,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
         return back()->with('success', 'Laporan sengketa berhasil diselesaikan oleh Admin.');
     })->name('reports.resolve');
+
+    // Kelola Kategori Admin
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
 });

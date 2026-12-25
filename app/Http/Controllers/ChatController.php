@@ -171,17 +171,20 @@ class ChatController extends Controller
             return back()->with('error', 'Barang ini sudah terjual sebelumnya.');
         }
 
+        $adminFee = Transaction::calculateAdminFee($message->offer_price);
+        $totalPayable = $message->offer_price + $adminFee;
+
         Transaction::create([
             'product_id' => $product->id,
             'buyer_id' => $conversation->buyer_id,
             'seller_id' => $conversation->seller_id,
             'agreed_price' => $message->offer_price,
-            'payment_method' => 'Transfer Bank (BCA / BRI / Mandiri)',
+            'admin_fee' => $adminFee,
+            'payment_method' => 'Transfer Bank Rekber Admin (BCA / BRI / Mandiri)',
             'status' => 'pending',
-            'notes' => 'Deal harga nego melalui chat.',
+            'notes' => 'Deal harga nego melalui chat (via Rekber Admin).',
         ]);
 
-        // Langsung kurangi stok & tandai SOLD jika habis saat checkout
         $newStock = max(0, $product->stock - 1);
         $product->update([
             'stock' => $newStock,
@@ -191,10 +194,10 @@ class ChatController extends Controller
         Message::create([
             'conversation_id' => $conversation->id,
             'sender_id' => Auth::id(),
-            'body' => '✅ Penawaran Rp ' . number_format($message->offer_price, 0, ',', '.') . ' diterima! Barang otomatis di-booking (SOLD). Silakan pilih metode pembayaran & selesaikan di menu Transaksi.',
+            'body' => '✅ Penawaran Rp ' . number_format($message->offer_price, 0, ',', '.') . ' diterima! Total bayar ke Rekber Admin: Rp ' . number_format($totalPayable, 0, ',', '.') . ' (termasuk Fee Admin Rp ' . number_format($adminFee, 0, ',', '.') . '). Silakan selesaikan pembayaran di menu Transaksi.',
         ]);
 
-        return redirect()->route('transactions.index')->with('success', 'Tawaran disetujui & status barang berubah menjadi SOLD!');
+        return redirect()->route('transactions.index')->with('success', 'Tawaran disetujui! Menunggu pembeli transfer ke Rekening Rekber Admin.');
     }
 
     private function authorizeParticipant(Conversation $conversation): void

@@ -40,7 +40,7 @@
                 Rp {{ number_format($product->price, 0, ',', '.') }}
             </h2>
 
-            {{-- Info Penjual (Sudah Rapi 1 Blok) --}}
+            {{-- Info Penjual --}}
             <div class="p-3 bg-light rounded-4 d-flex align-items-center gap-3 mb-4">
                 <div class="avatar-circle flex-shrink-0" style="width:44px;height:44px;font-size:1.1rem;">
                     {{ strtoupper(substr($product->seller->name, 0, 1)) }}
@@ -136,65 +136,76 @@
     @endforelse
 </div>
 
-{{-- Modal Pilihan Metode Pembayaran --}}
+{{-- Modal Pilihan Metode Pembayaran Rekber Admin --}}
 @auth
 @if(!$isSold && auth()->user()->role === 'user' && auth()->id() !== $product->user_id)
+@php
+    $adminFee = \App\Models\Transaction::calculateAdminFee($product->price);
+    $totalPayable = $product->price + $adminFee;
+@endphp
 <div class="modal fade" id="checkoutModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form action="{{ route('transactions.buy', $product) }}" method="POST" class="modal-content border-0 shadow rounded-4">
             @csrf
             <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold">Checkout & Pilih Pembayaran</h5>
+                <h5 class="modal-title fw-bold"><i class="bi bi-shield-check text-success me-2"></i>Checkout Aman via Rekber Admin</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="p-3 bg-light rounded-3 mb-3 d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">{{ $product->title }}</span>
-                    <span class="fw-bold text-success">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                <div class="p-3 bg-light rounded-3 mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Harga Barang ({{ $product->title }})</span>
+                        <span class="fw-semibold">Rp {{ number_format($product->price, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span class="text-muted">Biaya Layanan & Proteksi Rekber Admin</span>
+                        <span class="fw-semibold text-primary">+ Rp {{ number_format($adminFee, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">Total Transfer ke Admin</span>
+                        <span class="fs-5 fw-bolder text-success">Rp {{ number_format($totalPayable, 0, ',', '.') }}</span>
+                    </div>
                 </div>
 
-                <label class="form-label fw-semibold">Metode Pembayaran</label>
+                <div class="alert alert-info py-2 px-3 small rounded-3 mb-3">
+                    <i class="bi bi-info-circle-fill me-1"></i>
+                    Uang ditahan oleh <strong>Admin TitipinAja</strong> dan baru diteruskan ke penjual setelah barang kamu terima.
+                </div>
+
+                <label class="form-label fw-semibold">Pilih Rekening / Kanal Pembayaran Admin</label>
                 <div class="d-grid gap-2 mb-3">
                     <label class="border rounded-3 p-2 d-flex align-items-center gap-2">
-                        <input type="radio" name="payment_method" value="Transfer Bank (BCA / BRI / Mandiri)" checked>
+                        <input type="radio" name="payment_method" value="Transfer Bank Rekber Admin (BCA 8801234567)" checked>
                         <i class="bi bi-bank text-primary fs-5"></i>
                         <div>
-                            <div class="fw-semibold small">Transfer Bank (BCA / BRI / Mandiri)</div>
-                            <div class="text-muted" style="font-size:0.75rem;">Upload bukti transfer setelah checkout</div>
+                            <div class="fw-semibold small">Transfer Bank Rekber Admin</div>
+                            <div class="text-muted" style="font-size:0.75rem;">BCA 8801234567 / BRI 0012-01-009876 a.n. PT TitipinAja Rekber</div>
                         </div>
                     </label>
                     <label class="border rounded-3 p-2 d-flex align-items-center gap-2">
-                        <input type="radio" name="payment_method" value="E-Wallet (DANA / GoPay / OVO / ShopeePay)">
+                        <input type="radio" name="payment_method" value="E-Wallet Rekber Admin (DANA/GoPay 081200000001)">
                         <i class="bi bi-wallet2 text-info fs-5"></i>
                         <div>
-                            <div class="fw-semibold small">E-Wallet (DANA / GoPay / OVO / ShopeePay)</div>
-                            <div class="text-muted" style="font-size:0.75rem;">Transfer instan ke nomor e-wallet penjual</div>
+                            <div class="fw-semibold small">E-Wallet Rekber Admin (DANA / GoPay / ShopeePay)</div>
+                            <div class="text-muted" style="font-size:0.75rem;">0812-0000-0001 a.n. Admin TitipinAja</div>
                         </div>
                     </label>
                     <label class="border rounded-3 p-2 d-flex align-items-center gap-2">
-                        <input type="radio" name="payment_method" value="QRIS (All Payment)">
+                        <input type="radio" name="payment_method" value="QRIS Resmi Rekber TitipinAja">
                         <i class="bi bi-qr-code-scan text-dark fs-5"></i>
                         <div>
-                            <div class="fw-semibold small">QRIS (Semua Aplikasi Pembayaran)</div>
-                            <div class="text-muted" style="font-size:0.75rem;">Scan QR penjual & upload bukti bayar</div>
-                        </div>
-                    </label>
-                    <label class="border rounded-3 p-2 d-flex align-items-center gap-2">
-                        <input type="radio" name="payment_method" value="COD (Bayar di Tempat)">
-                        <i class="bi bi-cash-coin text-success fs-5"></i>
-                        <div>
-                            <div class="fw-semibold small">COD (Bayar di Tempat)</div>
-                            <div class="text-muted" style="font-size:0.75rem;">Ketemuan langsung & bayar tunai saat barang diterima</div>
+                            <div class="fw-semibold small">QRIS Resmi Rekber TitipinAja</div>
+                            <div class="text-muted" style="font-size:0.75rem;">Scan QRIS Admin di halaman Transaksi & upload bukti bayar</div>
                         </div>
                     </label>
                 </div>
 
-                <label class="form-label fw-semibold small">Catatan Alamat / Lokasi COD (Opsional)</label>
-                <textarea name="notes" rows="2" class="form-control rounded-3" placeholder="Contoh: COD di gerbang kampus jam 4 sore..."></textarea>
+                <label class="form-label fw-semibold small">Alamat Pengiriman / Titik Ketemu (Opsional)</label>
+                <textarea name="notes" rows="2" class="form-control rounded-3" placeholder="Contoh: Kirim J&T ke Jl. Rawamangun atau ketemuan di kampus..."></textarea>
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-brand px-4">Konfirmasi Checkout</button>
+                <button type="submit" class="btn btn-brand px-4">Buat Pesanan Rekber</button>
             </div>
         </form>
     </div>

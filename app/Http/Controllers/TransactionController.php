@@ -38,62 +38,56 @@ class TransactionController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $adminFee = Transaction::calculateAdminFee($product->price);
+
         Transaction::create([
             'product_id' => $product->id,
             'buyer_id' => Auth::id(),
             'seller_id' => $product->user_id,
             'agreed_price' => $product->price,
+            'admin_fee' => $adminFee,
             'payment_method' => $data['payment_method'],
             'status' => 'pending',
-            'notes' => $data['notes'] ?: 'Checkout langsung sesuai harga katalog.',
+            'notes' => $data['notes'] ?: 'Checkout langsung via Rekber Admin TitipinAja.',
         ]);
 
-        // Langsung kurangi stok & ubah status barang menjadi SOLD jika stok 0
         $newStock = max(0, $product->stock - 1);
         $product->update([
             'stock' => $newStock,
             'status' => $newStock === 0 ? 'sold' : 'available',
         ]);
 
-        return redirect()->route('transactions.index')->with('success', 'Checkout berhasil! Barang ditandai SOLD, silakan selesaikan pembayaran.');
+        return redirect()->route('transactions.index')->with('success', 'Checkout berhasil! Silakan transfer ke Rekening Rekber Admin dan upload bukti pembayaran.');
     }
 
     public function uploadProof(Request $request, Transaction $transaction)
     {
-        if ($transaction->buyer_id !== Auth::id()) {
+        if ($transaction->buyer_id !== Auth::id() || $transaction->status !== 'pending') {
             abort(403);
         }
 
-        $isCod = str_contains(strtolower($transaction->payment_method), 'cod');
-
         $request->validate([
             'payment_method' => ['nullable', 'string', 'max:100'],
-            'payment_proof' => [$isCod ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'payment_proof' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $method = $request->payment_method ?: $transaction->payment_method;
-        $isCodNow = str_contains(strtolower($method), 'cod');
-
-        $path = $transaction->payment_proof;
-        if ($request->hasFile('payment_proof')) {
-            $path = $request->file('payment_proof')->store('proofs', 'public');
-        }
+        $path = $request->file('payment_proof')->store('proofs', 'public');
 
         $transaction->update([
-            'payment_method' => $method,
+            'payment_method' => $request->payment_method ?: $transaction->payment_method,
             'payment_proof' => $path,
-            'status' => 'paid',
-            'notes' => $request->notes ?: ($isCodNow ? 'Konfirmasi pesanan COD (Bayar di Tempat).' : $transaction->notes),
+            'status' => 'verifying',
+            'notes' => $request->notes ?: $transaction->notes,
         ]);
 
-        return back()->with('success', $isCodNow ? 'Pesanan COD dikonfirmasi ke penjual!' : 'Bukti pembayaran berhasil dikirim ke penjual.');
+        return back()->with('success', 'Bukti transfer ke Admin berhasil dikirim! Menunggu verifikasi dana masuk oleh Admin.');
     }
 
     public function ship(Request $request, Transaction $transaction)
     {
-        if ($transaction->seller_id !== Auth::id()) {
-            abort(403);
+        if ($transaction->seller_id !== Auth::id() || $transaction->status !== 'secured') {
+            abort(403, 'Dana belum diverifikasi oleh Admin.');
         }
 
         $request->validate([
@@ -102,21 +96,24 @@ class TransactionController extends Controller
 
         $transaction->update([
             'status' => 'shipped',
-            'notes' => 'Info Pengiriman/COD: ' . $request->notes,
+            'notes' => 'Info Pengiriman / Resi: ' . $request->notes,
         ]);
 
-        return back()->with('success', 'Status diubah menjadi Dikirim / Siap COD.');
+        return back()->with('success', 'Status diubah menjadi Dikirim. Dana tetap aman di Admin sampai pembeli menerima barang.');
     }
 
     public function complete(Transaction $transaction)
     {
-        if ($transaction->buyer_id !== Auth::id()) {
+        if ($transaction->buyer_id !== Auth::id() || $transaction->status !== 'shipped') {
             abort(403);
         }
 
-        $transaction->update(['status' => 'completed']);
+        $transaction->update([
+            'status' => 'completed',
+            'notes' => 'Selesai: Barang diterima pembeli. Dana Rp ' . number_format($transaction->agreed_price, 0, ',', '.') . ' diteruskan Admin ke penjual.',
+        ]);
 
-        return back()->with('success', 'Transaksi selesai! Terima kasih sudah bertransaksi di TitipinAja.');
+        return back()->with('success', 'Transaksi selesai! Dana telah diteruskan Admin ke penjual. Silakan beri ulasan.');
     }
 
     public function report(Request $request, Transaction $transaction)
@@ -138,6 +135,6 @@ class TransactionController extends Controller
 
         $transaction->update(['status' => 'disputed']);
 
-        return back()->with('success', 'Laporan sengketa dikirim ke Admin. Admin dapat masuk ke room chat untuk membantu mediasi.');
+        return back()->with('success', 'Laporan sengketa dikirim! Dana dibekukan sementara oleh Admin dan Admin akan masuk ke room chat.');
     }
 }
